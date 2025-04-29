@@ -14,7 +14,6 @@ jobs:
     with:
       build_dir: dist
       node_version: "18"
-      build_command: "npm run build"
     secrets:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
