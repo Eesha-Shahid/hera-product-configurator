@@ -4,7 +4,7 @@ import { IFilter } from "../CustomTable/types";
  export const getLeadTrackerFilters: IFilter[]= [
     {
       key: 'buying_phase',
-      label: 'Buysing Phase',
+      label: 'Buying Phase',
       options: Object.values(BuyingPhase).map((value, index) => ({
         label: value,
         value: index.toString(),
