@@ -11,9 +11,6 @@ on:
 jobs:
   deploy:
     uses: shopxr-lib/common/.github/workflows/netlify-deploy.yml@main
-    with:
-      build_dir: dist
-      node_version: "18"
     secrets:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
