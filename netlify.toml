@@ -2,3 +2,5 @@
     from = "/*"
     to = "/index.html"
     status = 200
+[build.environment]
+    VITE_API_URL = https://hera-product-configurator-server-618725719481.asia-southeast1.run.app
