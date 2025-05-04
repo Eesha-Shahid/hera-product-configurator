@@ -1,5 +1,7 @@
 name: Build & Deploy to Netlify
 
+env:
+  VITE_API_URL: ${{ vars.VITE_API_URL }}
 on:
   push:
     branches:
