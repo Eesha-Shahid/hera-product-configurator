@@ -2145,14 +2145,14 @@ const PopUpInfos: Record<string, PopUpInfo> = {
         ],
         choices: [
           {
-            title: "No Drawer",
+            title: "No Inner Drawer",
             preserveSelection: true,
             image: "/images/nil-selection.webp",
             skipFurniture: true,
             value: null,
           },
           {
-            title: "With Drawer",
+            title: "With Inner Drawer",
             image: "/images/drawer/Drawer.webp",
             skipFurniture: true,
             value: true,

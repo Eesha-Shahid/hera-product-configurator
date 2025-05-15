@@ -144,7 +144,7 @@ const ShoppingCartPopUp = () => {
                     >
                       <Checkbox
                         size="md"
-                        label="Include Installation"
+                        label="Include Installation (Est. $180)"
                         checked={!!currentInstallationFee}
                         onChange={() => {
                           if (currentInstallationFee) {
