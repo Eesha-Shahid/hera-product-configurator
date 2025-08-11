@@ -1,6 +1,17 @@
-import useStore from "../../store/useStore";
+import useStore, { FurnitureType } from "../../store/useStore";
 
 export const useFurnitureMap = (productSetId: number) => {
   const configs = useStore((state) => state.config);
-  return configs[productSetId]?.furnitureMap;
+  const config = configs[productSetId];
+
+  if (!config) return {};
+
+  const { furnitureMap, choiceMap } = config;
+
+  if (choiceMap?.breadth?.value === 40) {
+    const { [FurnitureType.Handle]: _, ...filteredMap } = furnitureMap;
+    return filteredMap;
+  }
+
+  return furnitureMap;
 };

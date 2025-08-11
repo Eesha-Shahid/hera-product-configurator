@@ -2058,13 +2058,19 @@ export class EventSystem {
 export const eventSystem = new EventSystem();
 
 export const useCartItems = () => {
-  const configs = useStore((state) => state.config);
+  const configs = useStore((state) => state.config);  
 
   const furnitureTypeIncluded = new Map<FurnitureType, boolean>();
   const cartItems: CartItem[] = [];
 
   for (const config of Object.values(configs)) {
-    const { choiceMap, furnitureMap } = config;
+    let { choiceMap, furnitureMap } = config;
+
+    if (choiceMap['breadth']?.value === 40) {
+      const { handle, ...choiceMapWithoutHandle } = choiceMap;
+      choiceMap = choiceMapWithoutHandle;
+    }
+
     switch (config.productSetId) {
       case VanityCabinetProductSetId: {
         let vanityCabinet: CartItem | undefined = undefined;

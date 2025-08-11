@@ -1791,7 +1791,7 @@ const PopUpInfos: Record<string, PopUpInfo> = {
       },
       {
         title: "Handle",
-        hideIf: (choiceMap) => !choiceMap.tap,
+        hideIf: (choiceMap) => !choiceMap.tap || choiceMap.breadth?.value === 40,
         type: "handle",
         choices: [
           {
@@ -2129,7 +2129,7 @@ const PopUpInfos: Record<string, PopUpInfo> = {
         ],
       },
       {
-        title: "Drawer",
+        title: "Inner Drawer",
         type: "drawer",
         hideIf: (choiceMap) =>
           !(choiceMap.stand && choiceMap.breadth?.value !== 40),
