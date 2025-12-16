@@ -13,7 +13,7 @@ export const ProductConfiguration = () => {
   const setCurrentProductSetId = useStore(
     (state) => state.setCurrentProductSetId,
   );
-  
+
   const currentProductSetId = useStore((state) => state.currentProductSetId);
   const { data } = useQuery({
     queryKey: ["product_set", { client_id: clientId }],
@@ -37,33 +37,52 @@ export const ProductConfiguration = () => {
       }
     }, [data, setCurrentProductSetId, currentProductSetId]);
 
-  return (
-    <div className="flex h-screen w-full overflow-hidden">
-      {showCustomizePopUp && (
-        <div className="w-[440px] shrink-0 z-10 overflow-y-auto">
-          <CustomizePopUp />
-        </div>
-      )}
-
-      <div className="relative flex-1 overflow-hidden">
-        <button
-          className="absolute top-4 left-4 z-30 rounded-md bg-white p-2"
-          onClick={toggleShowDimension}
-        >
-          <div
-            className={cn(
-              "hover:border-brand/80 rounded-md border-2 border-transparent p-1",
-              showDimension && "border-brand",
-            )}
-          >
-            <IconRuler size={32} color="#868686" />
+  const renderLayout = (isMobile?: boolean) => {
+    return (
+      <div className={isMobile ? "lg:hidden h-full overflow-y-auto" : "hidden lg:flex h-full"}>
+        {!isMobile && showCustomizePopUp && (
+          <div className="w-[440px] shrink-0 z-10 overflow-y-auto">
+            <CustomizePopUp />
           </div>
-        </button>
-        <Canvas />
-        <Customize />
-        <ShoppingCartFloating />
-        <ShoppingCartDrawer />
+        )}
+        <div className={cn(
+          "relative", 
+          isMobile 
+            ? showCustomizePopUp 
+              ? "min-h-screen" : "h-full" 
+            : "flex-1 overflow-hidden"
+        )}>
+          <button
+            className="absolute top-4 left-4 z-30 rounded-md bg-white p-2 shadow-md"
+            onClick={toggleShowDimension}
+          >
+            <div
+              className={cn(
+                "hover:border-brand/80 rounded-md border-2 border-transparent p-1",
+                showDimension && "border-brand",
+              )}
+            >
+              <IconRuler size={32} color="#868686" />
+            </div>
+          </button>
+          <Canvas />
+          <Customize />
+          <ShoppingCartFloating />
+          <ShoppingCartDrawer />
+        </div>
+        {isMobile && showCustomizePopUp && (
+          <div className="border-t border-gray-200 bg-white">
+            <CustomizePopUp />
+          </div>
+        )}
       </div>
+    )
+  }
+
+  return (
+    <div className="h-screen w-full overflow-hidden">
+      {renderLayout()}
+      {renderLayout(true)}
     </div>
   );
 }
