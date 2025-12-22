@@ -24,6 +24,7 @@ const Canvas: React.FC = () => {
         toneMappingExposure: 1.2,
       }}
       className={cn(isCustomizeModalOpen && isMobile && "-translate-y-[35vh]")}
+      className={cn(isCustomizeModalOpen && isMobile && "-translate-y-[35vh]")}
     >
       {/* will adjust aspect ratio automatically */}
       <PerspectiveCamera
@@ -32,7 +33,7 @@ const Canvas: React.FC = () => {
         position={[0, 0.4, 0.9]}
         near={0.1}
         far={100}
-        zoom={(isCustomizeModalOpen && isMobile) ? 0.4 : isMobile ? 0.6  : 1}
+        zoom={(isCustomizeModalOpen && isMobile) ? 0.3 : isMobile ? 0.6  : 1}
       />
       <color attach="background" args={["#C7C3C6"]} />
 

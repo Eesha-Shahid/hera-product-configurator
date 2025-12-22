@@ -14,6 +14,7 @@ export const ProductConfiguration = () => {
     (state) => state.setCurrentProductSetId,
   );
 
+
   const currentProductSetId = useStore((state) => state.currentProductSetId);
   const { data } = useQuery({
     queryKey: ["product_set", { client_id: clientId }],
@@ -49,7 +50,7 @@ export const ProductConfiguration = () => {
           "relative", 
           isMobile 
             ? showCustomizePopUp 
-              ? "min-h-screen" : "h-full" 
+              ? "min-h-screen mt-6" : "h-full mt-6" 
             : "flex-1 overflow-hidden"
         )}>
           <button
