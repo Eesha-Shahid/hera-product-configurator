@@ -23,8 +23,7 @@ const Canvas: React.FC = () => {
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.2,
       }}
-      className={cn(isCustomizeModalOpen && isMobile && "-translate-y-[35vh]")}
-      className={cn(isCustomizeModalOpen && isMobile && "-translate-y-[35vh]")}
+      className={cn(isCustomizeModalOpen && isMobile && "-translate-y-[32vh]")}
     >
       {/* will adjust aspect ratio automatically */}
       <PerspectiveCamera

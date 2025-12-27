@@ -26,7 +26,7 @@ const Customize: React.FC<Props> = () => {
   const setCurrentProductSetId = useStore(
     (state) => state.setCurrentProductSetId,
   );
-
+  
   return (
     <div className="fixed bottom-12 z-20 flex items-center space-x-2 rounded-md bg-white p-2 sm:bottom-4 sm:left-4">
       {data?.product_sets.map((productSet) => {

@@ -1788,6 +1788,8 @@ function isFurnitureType(key: any): key is keyof typeof defaultFurnitures {
   return Object.keys(defaultFurnitures).includes(key);
 }
 
+//store/userStore
+
 const useStore = create<StoreState>()(
   devtools(
     subscribeWithSelector((set, get) => ({

@@ -14,7 +14,6 @@ export const ProductConfiguration = () => {
     (state) => state.setCurrentProductSetId,
   );
 
-
   const currentProductSetId = useStore((state) => state.currentProductSetId);
   const { data } = useQuery({
     queryKey: ["product_set", { client_id: clientId }],
@@ -39,20 +38,71 @@ export const ProductConfiguration = () => {
     }, [data, setCurrentProductSetId, currentProductSetId]);
 
   const renderLayout = (isMobile?: boolean) => {
+    const showPopup = showCustomizePopUp;
+
+    if (isMobile) {
+      return (
+        <div className="lg:hidden flex flex-col h-full w-full">
+          {/* Canvas Top */}
+          <div
+            className={cn(
+              "relative w-full flex flex-col",
+              showPopup ? "flex-[1] min-h-[100dvh]" : "flex-1 min-h-0"
+            )}
+          >
+            {/* 1. Dimension button (top-left) */}
+            <button
+              className="absolute top-4 left-4 z-30 rounded-md bg-white p-2 shadow-md"
+              onClick={toggleShowDimension}
+            >
+              <div
+                className={cn(
+                  "hover:border-brand/80 rounded-md border-2 border-transparent p-1",
+                  showDimension && "border-brand"
+                )}
+              >
+                <IconRuler size={32} color="#868686" />
+              </div>
+            </button>
+
+            {/* 2. Customize button (bottom-left) */}
+            <div
+              className="absolute bottom-4 left-4"
+            >
+              <Customize />
+            </div>
+
+            {/* Canvas */}
+            <div className="flex-1 w-full min-h-0">
+              <Canvas />
+            </div>
+
+            {/* 3. Shopping Cart Floating (top-right) */}
+            <div className="absolute top-4 right-4">
+              <ShoppingCartFloating />
+            </div>
+          </div>
+
+          {/* Popup Bottom */}
+          {showPopup && (
+            <div className="flex-[2] bg-white overflow-y-auto border-t border-gray-200 min-h-0">
+              <CustomizePopUp />
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // DESKTOP LAYOUT
     return (
-      <div className={isMobile ? "lg:hidden h-full overflow-y-auto" : "hidden lg:flex h-full"}>
-        {!isMobile && showCustomizePopUp && (
-          <div className="w-[440px] shrink-0 z-10 overflow-y-auto">
+      <div className="hidden lg:flex flex-row h-full w-full">
+        {showPopup && (
+          <div className="shrink-0 bg-white overflow-y-auto" style={{ width: 440 }}>
             <CustomizePopUp />
           </div>
         )}
-        <div className={cn(
-          "relative", 
-          isMobile 
-            ? showCustomizePopUp 
-              ? "min-h-screen mt-6" : "h-full mt-6" 
-            : "flex-1 overflow-hidden"
-        )}>
+
+        <div className="relative flex-1 flex flex-col overflow-hidden">
           <button
             className="absolute top-4 left-4 z-30 rounded-md bg-white p-2 shadow-md"
             onClick={toggleShowDimension}
@@ -60,25 +110,22 @@ export const ProductConfiguration = () => {
             <div
               className={cn(
                 "hover:border-brand/80 rounded-md border-2 border-transparent p-1",
-                showDimension && "border-brand",
+                showDimension && "border-brand"
               )}
             >
               <IconRuler size={32} color="#868686" />
             </div>
           </button>
-          <Canvas />
           <Customize />
           <ShoppingCartFloating />
-          <ShoppingCartDrawer />
-        </div>
-        {isMobile && showCustomizePopUp && (
-          <div className="border-t border-gray-200 bg-white">
-            <CustomizePopUp />
+          <div className="flex-1 w-full min-h-0">
+            <Canvas />
           </div>
-        )}
+        </div>
+        <ShoppingCartDrawer />
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <div className="h-screen w-full overflow-hidden">
