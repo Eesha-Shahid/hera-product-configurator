@@ -51,19 +51,21 @@ export const ProductConfiguration = () => {
             )}
           >
             {/* 1. Dimension button (top-left) */}
-            <button
-              className="absolute top-4 left-4 z-30 rounded-md bg-white p-2 shadow-md"
-              onClick={toggleShowDimension}
-            >
-              <div
-                className={cn(
-                  "hover:border-brand/80 rounded-md border-2 border-transparent p-1",
-                  showDimension && "border-brand"
-                )}
+            <div className="absolute top-4 left-4 z-30">
+              <button
+                className="fixed top-4 left-4 rounded-md bg-white p-2 shadow-md"
+                onClick={toggleShowDimension}
               >
-                <IconRuler size={32} color="#868686" />
-              </div>
-            </button>
+                <div
+                  className={cn(
+                    "hover:border-brand/80 rounded-md border-2 border-transparent p-1",
+                    showDimension && "border-brand"
+                  )}
+                >
+                  <IconRuler size={32} color="#868686" />
+                </div>
+              </button>
+            </div>
 
             {/* 2. Customize button (bottom-left) */}
             <div
