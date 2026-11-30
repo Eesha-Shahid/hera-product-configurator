@@ -1,8 +1,9 @@
 import "./App.css";
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
+import "@mantine/dates/styles.css";
 import { useEffect, useState } from "react";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import { AuthLayout, UserLayout, NotFound, ResetPassword, ProductConfiguration } from "./views/index";
 import { ROUTES } from "./routing";
 import { Role } from "./types";
@@ -12,6 +13,8 @@ import { Branding, ServerSync, ProtectedRoute } from "./components";
 
 function App() {
   const { isAuthenticated, user } = useAuthContext();
+  const location = useLocation();
+  const inConsole = location.pathname.startsWith("/user");
   const [accessibleRoutes, setAccessibleRoutes] = useState<RouteConfig[] | null>(null);
 
   useEffect(() => {
@@ -48,7 +51,7 @@ function App() {
         {/* Catch-all for 404s */}
         <Route path="*" element={<NotFound />} />
       </Routes>
-      <Branding />
+      {!inConsole && <Branding />}
       <ServerSync />
     </>
   );

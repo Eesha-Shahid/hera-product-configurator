@@ -23,7 +23,13 @@ export interface IContact {
   purchased: string;
   sales_person: Partial<IUser> | null;
   notes: string | null;
+  created_at?: number;
+  updated_at?: number;
+  stage?: LeadStage;
+  follow_up_due?: boolean;
 }
+
+export type LeadStage = "new" | "contacted" | "appointment" | "visited" | "won";
 
 export interface ThProps {
   children: React.ReactNode;

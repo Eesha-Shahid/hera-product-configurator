@@ -1,175 +1,219 @@
-import { CustomTable } from "../../components";
-import { IContact } from "./types";
-import { BuyingPhase, NotificationType, Role } from "../../types";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { Stack } from "@mantine/core";
+import debounce from "lodash/debounce";
 import { useContact } from "../../lib/hooks/useClient";
 import { useUser } from "../../lib/hooks/useUser";
-import { useSearchParams } from "react-router";
-import { getLeadTrackerColumns } from "../../components/TableColumn";
-import { z } from "zod";
-import { showNotification } from "../../lib/utils";
 import { useAuthContext } from "../../lib/hooks/useAuthContext";
-import { getLeadTrackerFilters } from "../../components/TableFilter";
-import debounce from "lodash/debounce";
+import { ContactFilters, LeadUpdate } from "../../lib/services/contact/types";
+import { IUser } from "../../lib/services/auth/types";
+import { NotificationType, Role } from "../../types";
+import { showNotification } from "../../lib/utils";
+import { IContact, LeadStage } from "./types";
+import { STAGE_BY_KEY, fieldsForStage, isTrue, toNumber } from "./pipeline";
+import { StatCards, PipelineTabs } from "./components/Overview";
+import { Toolbar, ViewMode } from "./components/Toolbar";
+import { LeadTable } from "./components/LeadTable";
+import { LeadBoard } from "./components/LeadBoard";
+import { LeadDrawer } from "./components/LeadDrawer";
+import { BulkBar } from "./components/BulkBar";
+
+const FILTER_KEYS: (keyof ContactFilters)[] = ["stage", "buying_phase", "assignment", "sales_person", "follow_up", "sort"];
+const BOARD_LIMIT = 200;
 
 export const LeadTracker = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [page, setPage] = useState<number>(parseInt(searchParams.get('page') || '1'));
-  const [limit, setLimit] = useState<number>(parseInt(searchParams.get('limit') || '10'));
-  const [search, setSearch] = useState<string>(searchParams.get('search') || '');
-  const [debouncedSearch, setDebouncedSearch] = useState<string>(search);
-
-  const [filters, setFilters] = useState({
-    buying_phase: searchParams.get('buying_phase') || '',
-    visited_showroom: searchParams.get('visited_showroom') || '',
-    purchased: searchParams.get('purchased') || '',
-  });
-  
-  const { useUsersQuery } = useUser();
-  const { data: userData } = useUsersQuery();
   const { user } = useAuthContext();
-  const { useContactQuery, useUpdateMutation } = useContact();
-  const { data: contactData, isLoading, isError } = useContactQuery(page, limit, debouncedSearch, filters);
+  const isAdmin = user?.role === Role.Admin;
+
+  // ── State, mirrored into the URL so a view can be bookmarked or shared ──
+  const [page, setPage] = useState(() => Number(searchParams.get("page") || 1));
+  const [limit, setLimit] = useState(() => Number(searchParams.get("limit") || 25));
+  const [view, setView] = useState<ViewMode>(() => (searchParams.get("view") === "board" ? "board" : "table"));
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const [filters, setFilters] = useState<ContactFilters>(() =>
+    Object.fromEntries(FILTER_KEYS.map((k) => [k, searchParams.get(k) || ""])) as ContactFilters,
+  );
+
+  const [selection, setSelection] = useState<number[]>([]);
+  const [openId, setOpenId] = useState<number | null>(() => (searchParams.get("lead") ? Number(searchParams.get("lead")) : null));
+  const [focusAppointment, setFocusAppointment] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedSetSearch = useCallback(
-    debounce((value: string) => {
-      setDebouncedSearch(value);
-      setPage(1);
-    }, 500),
-    []
-  );
+  const pushSearch = useCallback(debounce((value: string) => { setDebouncedSearch(value); setPage(1); }, 350), []);
 
   useEffect(() => {
-    if (!userData) return;
-  },[user?.role, userData]);
+    const next = new URLSearchParams();
+    if (page > 1) next.set("page", String(page));
+    if (limit !== 25) next.set("limit", String(limit));
+    if (view === "board") next.set("view", "board");
+    if (debouncedSearch) next.set("search", debouncedSearch);
+    FILTER_KEYS.forEach((k) => filters[k] && next.set(k, String(filters[k])));
+    if (openId) next.set("lead", String(openId));
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+  }, [page, limit, view, debouncedSearch, filters, openId, searchParams, setSearchParams]);
 
-  useEffect(() => {
-    const filtersChanged = 
-      filters.buying_phase !== searchParams.get('buying_phase') || 
-      filters.visited_showroom !== searchParams.get('visited_showroom') ||
-      filters.purchased !== searchParams.get('purchased');
-    const paramsChanged = [
-      String(page) !== searchParams.get('page'),
-      String(limit) !== searchParams.get('limit'),
-      debouncedSearch !== searchParams.get('search'),
-      filtersChanged
-    ].some(Boolean);
+  // ── Data ──
+  const { useContactQuery, useStatsQuery, useUpdateMutation, useBulkAssignMutation, exportLeads } = useContact();
+  const { useUsersQuery } = useUser();
+  const { data: users } = useUsersQuery();
 
-    if (paramsChanged) {
-      const newParams = new URLSearchParams();
-      newParams.set('page', String(page));
-      newParams.set('limit', String(limit));
-      if (debouncedSearch) newParams.set('search', debouncedSearch);
-      if (filters.buying_phase) newParams.set('buying_phase', filters.buying_phase);
-      if (filters.visited_showroom) newParams.set('visited_showroom', filters.visited_showroom);
-      if (filters.purchased) newParams.set('purchased', filters.purchased);
-      setSearchParams(newParams, { replace: true });
-    }
-  }, [page, debouncedSearch, limit, filters, searchParams, setSearchParams]);
+  const boardFilters = useMemo(() => ({ ...filters, stage: "" }), [filters]);
+  const list = useContactQuery(view === "board" ? 1 : page, view === "board" ? BOARD_LIMIT : limit, debouncedSearch, view === "board" ? boardFilters : filters);
+  const stats = useStatsQuery(debouncedSearch, filters);
 
-  if (isError) return <p>Error fetching clients</p>;
+  const contacts = useMemo(() => list.data?.contacts ?? [], [list.data]);
+  const totalPages = list.data?.totalPages ?? 1;
 
-  const clientUpdateSchema = z.object({
-    id: z.number(),
-    sales_person: z.object({
-      email: z.string().email().optional(),
-    }).optional(),
-    followed_up_date_1: z.number().optional(),
-    followed_up_date_2: z.number().optional(),
-    followed_up_date_3: z.number().optional(),
-  }).passthrough()
-  .refine(
-    (data) => !(data.followed_up_date_2 && !data.followed_up_date_1),
-    {
-      message: "Follow-up date 2 cannot be set without follow-up date 1.",
-      path: ["followed_up_date_2"],
-    }
-  ).refine(
-    (data) => !(data.followed_up_date_3 && !data.followed_up_date_2),
-    {
-      message: "Follow-up date 3 cannot be set without follow-up date 2.",
-      path: ["followed_up_date_3"],
-    }
-  ).refine(
-    (data) => !(data.followed_up_date_1 && data.followed_up_date_2 && data.followed_up_date_2 < data.followed_up_date_1),
-    {
-      message: "Follow-up date 2 cannot be earlier than follow-up date 1.",
-      path: ["followed_up_date_2"],
-    }
-  ).refine(
-    (data) => !(data.followed_up_date_2 && data.followed_up_date_3 && data.followed_up_date_3 < data.followed_up_date_2),
-    {
-      message: "Follow-up date 3 cannot be earlier than follow-up date 2.",
-      path: ["followed_up_date_3"],
-    }
+  const salespeople = useMemo(
+    () =>
+      (users ?? [])
+        .filter((u: IUser) => u.role === Role.SalesPerson && isTrue(u.approved) && toNumber(u.deleted_at) === 0)
+        .map((u: IUser) => ({ value: u.email, label: u.name })),
+    [users],
   );
 
-  const handleUpdate = async (editedItem: Partial<IContact>) => {
-    try {
-      const validatedData = clientUpdateSchema.parse({
-        ...editedItem,
-        id: Number(editedItem.id),
-        customer_buying_phase: editedItem.customer_buying_phase
-          ? Object.values(BuyingPhase).indexOf(editedItem.customer_buying_phase as unknown as BuyingPhase)
-          : undefined,
-        sales_person: editedItem.sales_person
-          ? { email: editedItem.sales_person }
-          : undefined,
-      });
-      await useUpdateMutation.mutate({ contact: validatedData as Partial<IContact>, page, limit, search, filters });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        const errorMsg = error.errors.map((err) => err.message).join("\n");
-        showNotification(NotificationType.Error, errorMsg)
-      }
+  // Keep the open lead fresh after saves, even if it leaves the current page.
+  const [openSnapshot, setOpenSnapshot] = useState<IContact | null>(null);
+  const openContact = contacts.find((c) => c.id === openId) ?? (openSnapshot?.id === openId ? openSnapshot : null);
+  useEffect(() => {
+    const found = contacts.find((c) => c.id === openId);
+    if (found) setOpenSnapshot(found);
+  }, [contacts, openId]);
+
+  // ── Actions ──
+  const setFilter = (key: keyof ContactFilters, value: string) => {
+    setFilters((f) => ({ ...f, [key]: value }));
+    setPage(1);
+    setSelection([]);
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setDebouncedSearch("");
+    setFilters((f) => ({ ...Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])), sort: f.sort, stage: f.stage }) as ContactFilters);
+    setPage(1);
+  };
+
+  const openLead = (c: IContact, appointment = false) => {
+    setOpenSnapshot(c);
+    setOpenId(c.id);
+    setFocusAppointment(appointment);
+  };
+
+  const save = async (update: LeadUpdate) => {
+    await useUpdateMutation.mutateAsync({ contact: update }).catch(() => undefined);
+  };
+
+  const moveTo = async (c: IContact, stage: LeadStage) => {
+    const order = ["new", "contacted", "appointment", "visited", "won"];
+    const from = c.stage ?? "new";
+    if (order.indexOf(stage) < order.indexOf(from)) {
+      showNotification(NotificationType.Error, "Leads only move forward on the board", "Open the lead to change its details instead.");
+      return;
     }
+    const fields = fieldsForStage(c, stage);
+    if (fields === "needs-date") {
+      showNotification(NotificationType.Success, "Pick the appointment date", `Set when ${c.name} is visiting the showroom.`);
+      openLead(c, true);
+      return;
+    }
+    if (!fields || Object.keys(fields).length === 0) return;
+    await useUpdateMutation.mutateAsync({ contact: { id: c.id, ...fields } }).catch(() => undefined);
+    showNotification(NotificationType.Success, `${c.name} moved to ${STAGE_BY_KEY[stage].label}`);
+  };
+
+  const doExport = async () => {
+    setExporting(true);
+    await exportLeads(debouncedSearch, filters);
+    setExporting(false);
   };
 
   return (
-    <CustomTable 
-      data={contactData?.contacts || []} 
-      dataLoading={isLoading}
-      columns={
-        getLeadTrackerColumns({ 
-          allUsers: userData || [], 
-          role: user?.role as Role
-        })
-      } 
-      onSave={handleUpdate}
-      searchInputProps={{
-        searchKey: [
-          'email',
-          ...(user?.role === Role.Admin ? ['assigned salesperson'] : [])
-        ],
-        value: search,
-        onChange: (value: string) => {
-          setSearch(value);
-          debouncedSetSearch(value)
-        }
-      }}
-      filterProps={{
-        filters: getLeadTrackerFilters,
-        values: filters,
-        onChange: (key: string, value: string) => {
-          setFilters(prev => ({
-            ...prev,
-            [key]: value
-          }));
-          setPage(1); 
-        }
-      }}
-      pageProps={{
-        total: contactData?.totalPages || 1,
-        value: page,
-        itemsPerPage: limit,
-        onPageChange: (value: number) => {
-          setPage(value);
-        },
-        onItemsPerPageChange: (value: number) => {
-          setLimit(value)
-        }
-      }}
-    />
-  )
+    <Stack gap="lg" pb={96}>
+      <StatCards
+        stats={stats.data}
+        loading={stats.isLoading}
+        isAdmin={isAdmin}
+        followUpActive={filters.follow_up === "due"}
+        unassignedActive={filters.assignment === "unassigned"}
+        onFollowUpClick={() => setFilter("follow_up", filters.follow_up === "due" ? "" : "due")}
+        onUnassignedClick={() => setFilter("assignment", filters.assignment === "unassigned" ? "" : "unassigned")}
+        onAppointmentsClick={() => {
+          setFilters((f) => ({ ...f, stage: "appointment", sort: "appointment" }));
+          setPage(1);
+        }}
+      />
+
+      {view === "table" && <PipelineTabs stats={stats.data} value={filters.stage || ""} onChange={(s) => setFilter("stage", s)} />}
+
+      <Toolbar
+        search={search}
+        onSearch={(v) => { setSearch(v); pushSearch(v); }}
+        filters={filters}
+        onFilter={setFilter}
+        onClear={clearFilters}
+        isAdmin={isAdmin}
+        salespeople={salespeople}
+        view={view}
+        onView={(v) => { setView(v); setSelection([]); }}
+        onExport={doExport}
+        exporting={exporting}
+      />
+
+      {list.isError ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+          Couldn't load leads: {(list.error as Error)?.message}. Check your connection and try again.
+        </div>
+      ) : view === "table" ? (
+        <LeadTable
+          contacts={contacts}
+          loading={list.isLoading || list.isFetching && contacts.length === 0}
+          isAdmin={isAdmin}
+          selection={selection}
+          onSelectionChange={setSelection}
+          onOpen={(c) => openLead(c)}
+          page={page}
+          totalPages={totalPages}
+          limit={limit}
+          onPageChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+          onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        />
+      ) : (
+        <LeadBoard
+          contacts={contacts}
+          loading={list.isLoading}
+          total={stats.data?.total ?? contacts.length}
+          onOpen={(c) => openLead(c)}
+          onMove={moveTo}
+        />
+      )}
+
+      {isAdmin && (
+        <BulkBar
+          count={selection.length}
+          salespeople={salespeople}
+          loading={useBulkAssignMutation.isPending}
+          onClear={() => setSelection([])}
+          onAssign={async (email) => {
+            await useBulkAssignMutation.mutateAsync({ contact_ids: selection, sales_person_email: email }).catch(() => undefined);
+            setSelection([]);
+          }}
+        />
+      )}
+
+      <LeadDrawer
+        contact={openContact}
+        opened={openId !== null && openContact !== null}
+        onClose={() => { setOpenId(null); setFocusAppointment(false); }}
+        isAdmin={isAdmin}
+        salespeople={salespeople}
+        saving={useUpdateMutation.isPending}
+        onSave={save}
+        focusAppointment={focusAppointment}
+      />
+    </Stack>
+  );
 };
