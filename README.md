@@ -22,7 +22,7 @@ Shoppers build a vanity set in the browser, see the price update as they go, and
 - [The 3D configurator](#the-3d-configurator)
 - [The sales console](#the-sales-console)
 - [How leads move through the pipeline](#how-leads-move-through-the-pipeline)
-- [Architecture](#architecture)
+- [Architecture and data model](#architecture)
 - [Getting started](#getting-started)
 - [Project structure](#project-structure)
 - [Deployment](#deployment)
@@ -113,6 +113,10 @@ A **follow-up is due** when a lead hasn't bought, hasn't had all three follow-up
 ## Architecture
 
 <img src="docs/assets/architecture.svg" alt="Architecture: shopper and sales team, Netlify front end, Go API, Postgres, Respond.io, Resend" width="100%" />
+
+### Data model
+
+<img src="docs/assets/data-model.svg" alt="Data model: contacts, configuration_sessions, users, clients and product_sets" width="100%" />
 
 ## Getting started
 
